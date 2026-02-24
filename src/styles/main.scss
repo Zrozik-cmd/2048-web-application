@@ -15,70 +15,131 @@ body {
   width: 75px;
   height: 75px;
   border-radius: 5px;
-  color: #776e65;
   box-sizing: border-box;
-  text-align: center;
-  vertical-align: center;
   user-select: none;
-
-  &--2 {
-    background: #eee4da;
-  }
-
-  &--4 {
-    background: #ede0c8;
-  }
-
-  &--8 {
-    background: #f2b179;
-    color: #f9f6f2;
-  }
-
-  &--16 {
-    background: #f59563;
-    color: #f9f6f2;
-  }
-
-  &--32 {
-    background: #f67c5f;
-    color: #f9f6f2;
-  }
-
-  &--64 {
-    background: #f65e3b;
-    color: #f9f6f2;
-  }
-
-  &--128 {
-    background: #edcf72;
-    color: #f9f6f2;
-  }
-
-  &--256 {
-    background: #edcc61;
-    color: #f9f6f2;
-  }
-
-  &--512 {
-    background: #edc850;
-    color: #f9f6f2;
-  }
-
-  &--1024 {
-    background: #edc53f;
-    color: #f9f6f2;
-  }
-
-  &--2048 {
-    background: #edc22e;
-    color: #f9f6f2;
-  }
 }
 
 .game-field {
   background: #bbada0;
   border-spacing: 10px;
   border-radius: 5px;
+}
+
+.board {
+  position: relative;
+  display: inline-block;
+}
+
+.tiles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tile {
+  position: absolute;
+  width: 75px;
+  height: 75px;
+  border-radius: 5px;
+  transition: transform 140ms ease-in-out;
+  will-change: transform;
+}
+
+.tile__inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  color: #776e65;
+  user-select: none;
+}
+
+.tile__inner--spawn {
+  animation: spawn 140ms ease-out;
+}
+
+@keyframes spawn {
+  from {
+    transform: scale(0.6);
+  }
+
+  to {
+    transform: scale(1);
+  }
+}
+
+.tile__inner--merge {
+  animation: merge 160ms ease-out;
+}
+
+@keyframes merge {
+  0% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.12);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+.tile--2 .tile__inner {
+  background: #eee4da;
+}
+
+.tile--4 .tile__inner {
+  background: #ede0c8;
+}
+
+.tile--8 .tile__inner {
+  background: #f2b179;
+  color: #f9f6f2;
+}
+
+.tile--16 .tile__inner {
+  background: #f59563;
+  color: #f9f6f2;
+}
+
+.tile--32 .tile__inner {
+  background: #f67c5f;
+  color: #f9f6f2;
+}
+
+.tile--64 .tile__inner {
+  background: #f65e3b;
+  color: #f9f6f2;
+}
+
+.tile--128 .tile__inner {
+  background: #edcf72;
+  color: #f9f6f2;
+}
+
+.tile--256 .tile__inner {
+  background: #edcc61;
+  color: #f9f6f2;
+}
+
+.tile--512 .tile__inner {
+  background: #edc850;
+  color: #f9f6f2;
+}
+
+.tile--1024 .tile__inner {
+  background: #edc53f;
+  color: #f9f6f2;
+}
+
+.tile--2048 .tile__inner {
+  background: #edc22e;
+  color: #f9f6f2;
 }
 
 .game-header {
@@ -133,7 +194,6 @@ h1 {
   font-size: 16px;
   width: 75px;
   height: 75px;
-
   transition: 0.25s ease background;
 }
 
@@ -184,4 +244,15 @@ h1 {
 .message-container {
   width: 100%;
   height: 150px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    transition: none;
+  }
+
+  .tile__inner--spawn,
+  .tile__inner--merge {
+    animation: none;
+  }
 }

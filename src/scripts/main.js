@@ -1,13 +1,19 @@
-import Game from '../modules/Game.class';
+import Game from '../modules/Game.class.js';
 
 const game = new Game();
 
 const gameField = document.querySelector('.game-field');
+const tilesLayer = document.querySelector('.tiles');
 const scoreElement = document.querySelector('.game-score');
 const startButton = document.querySelector('.button');
 const messageStart = document.querySelector('.message-start');
 const messageLose = document.querySelector('.message-lose');
 const messageWin = document.querySelector('.message-win');
+
+const CELL = 75;
+const GAP = 10;
+
+const tileEls = new Map();
 
 function hideAllMessages() {
   messageStart.classList.add('hidden');
@@ -15,32 +21,90 @@ function hideAllMessages() {
   messageWin.classList.add('hidden');
 }
 
+function pos(row, col) {
+  return {
+    x: col * (CELL + GAP) + GAP,
+    y: row * (CELL + GAP) + GAP,
+  };
+}
+
+function createTileEl(tile) {
+  const el = document.createElement('div');
+
+  el.className = `tile tile--${tile.value}`;
+  el.dataset.id = String(tile.id);
+
+  const inner = document.createElement('div');
+
+  inner.className = 'tile__inner';
+  inner.textContent = String(tile.value);
+
+  el.appendChild(inner);
+  tilesLayer.appendChild(el);
+
+  return el;
+}
+
+function setTilePosition(el, row, col) {
+  const { x, y } = pos(row, col);
+
+  el.style.transform = `translate(${x}px, ${y}px)`;
+}
+
 function updateBoard() {
-  const boardState = game.getState();
-  const cells = gameField.querySelectorAll('.field-cell');
+  const tiles = game.getTiles();
+  const nextIds = new Set(tiles.map((t) => t.id));
 
-  cells.forEach((cell, index) => {
-    const row = Math.floor(index / 4);
-    const col = index % 4;
+  for (const [id, el] of tileEls) {
+    if (!nextIds.has(id)) {
+      el.remove();
+      tileEls.delete(id);
+    }
+  }
 
-    if (!boardState[row] || boardState[row][col] === undefined) {
-      return;
+  for (const t of tiles) {
+    let el = tileEls.get(t.id);
+
+    if (!el) {
+      el = createTileEl(t);
+      tileEls.set(t.id, el);
+      setTilePosition(el, t.row, t.col);
+
+      const inner = el.querySelector('.tile__inner');
+
+      if (t.isNew) {
+        inner.classList.add('tile__inner--spawn');
+
+        window.setTimeout(
+          () => inner.classList.remove('tile__inner--spawn'),
+          180,
+        );
+      }
     }
 
-    const value = boardState[row][col];
+    el.className = `tile tile--${t.value}`;
 
-    cell.textContent = value === 0 ? '' : value;
+    const inner = el.querySelector('.tile__inner');
 
-    cell.className = 'field-cell';
+    inner.textContent = String(t.value);
 
-    if (value !== 0) {
-      cell.classList.add(`field-cell--${value}`);
+    requestAnimationFrame(() => {
+      setTilePosition(el, t.row, t.col);
+    });
+
+    if (t.isMerged) {
+      inner.classList.add('tile__inner--merge');
+
+      window.setTimeout(
+        () => inner.classList.remove('tile__inner--merge'),
+        220,
+      );
     }
-  });
+  }
 }
 
 function updateScore() {
-  scoreElement.textContent = game.getScore();
+  scoreElement.textContent = String(game.getScore());
 }
 
 function updateStatus() {
@@ -73,9 +137,17 @@ function updateUI() {
   updateStatus();
 }
 
+function resetUiTiles() {
+  for (const [, el] of tileEls) {
+    el.remove();
+  }
+  tileEls.clear();
+}
+
 function handleStartClick() {
   if (game.getStatus() === 'playing' || game.isStarted) {
     game.restart();
+    resetUiTiles();
   } else {
     game.start();
   }
@@ -113,7 +185,7 @@ function handleKeyDown(e) {
 }
 
 function init() {
-  if (!startButton || !gameField || !scoreElement) {
+  if (!startButton || !gameField || !scoreElement || !tilesLayer) {
     return;
   }
 

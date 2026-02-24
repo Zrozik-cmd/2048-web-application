@@ -1,99 +1,89 @@
-'use strict';
-class Game {
-  deepCopy(arr) {
-    return arr.map((row) => row.slice());
-  }
-
+export default class Game {
   constructor(initialState) {
-    const EMPTY_BOARD = [
-      [0, 0, 0, 0],
-      [0, 0, 0, 0],
-      [0, 0, 0, 0],
-      [0, 0, 0, 0],
-    ];
-
-    this.board = initialState
-      ? this.deepCopy(initialState)
-      : this.deepCopy(EMPTY_BOARD);
-
-    this.initialBoardState = this.deepCopy(this.board);
-
     this.score = 0;
-
     this.status = 'idle';
-
     this.isStarted = false;
+
+    this.idSeq = 1;
+
+    this.board = this.makeEmptyBoard();
+
+    if (Array.isArray(initialState)) {
+      this.board = this.fromNumberBoard(initialState);
+    }
+
+    this.initialBoardState = this.cloneBoard(this.board);
+    this.lastTilesSnapshot = [];
   }
 
-  generateNewTile() {
-    const emptyCells = [];
+  makeEmptyBoard() {
+    return Array.from({ length: 4 }, () =>
+      Array.from({ length: 4 }, () => null),
+    );
+  }
 
-    for (let r = 0; r < 4; r++) {
-      for (let c = 0; c < 4; c++) {
-        if (this.board[r][c] === 0) {
-          emptyCells.push({ row: r, col: c });
+  cloneBoard(board) {
+    return board.map((row) =>
+      row.map((cell) => (cell ? { id: cell.id, value: cell.value } : null)),
+    );
+  }
+
+  fromNumberBoard(numBoard) {
+    const b = this.makeEmptyBoard();
+
+    for (let r = 0; r < 4; r += 1) {
+      for (let c = 0; c < 4; c += 1) {
+        const v = numBoard?.[r]?.[c] ?? 0;
+
+        if (v && v !== 0) {
+          b[r][c] = { id: this.idSeq, value: v };
+          this.idSeq += 1;
         }
       }
     }
 
-    if (emptyCells.length === 0) {
-      return false;
-    }
-
-    const randomIndex = Math.floor(Math.random() * emptyCells.length);
-    const { row, col } = emptyCells[randomIndex];
-
-    const newValue = Math.random() < 0.1 ? 4 : 2;
-
-    this.board[row][col] = newValue;
-
-    return true;
+    return b;
   }
 
-  processLine(line) {
-    let scoreChange = 0;
+  emptyCells(board) {
+    const cells = [];
 
-    let filteredLine = line.filter((value) => value !== 0);
-
-    for (let i = 0; i < filteredLine.length - 1; i++) {
-      if (filteredLine[i] === filteredLine[i + 1]) {
-        filteredLine[i] *= 2;
-        scoreChange += filteredLine[i];
-
-        filteredLine[i + 1] = 0;
+    for (let r = 0; r < 4; r += 1) {
+      for (let c = 0; c < 4; c += 1) {
+        if (!board[r][c]) {
+          cells.push({ r, c });
+        }
       }
     }
 
-    filteredLine = filteredLine.filter((value) => value !== 0);
-
-    while (filteredLine.length < 4) {
-      filteredLine.push(0);
-    }
-
-    return { newLine: filteredLine, scoreChange };
+    return cells;
   }
 
-  transposeBoard(board) {
-    const newBoard = [
-      [0, 0, 0, 0],
-      [0, 0, 0, 0],
-      [0, 0, 0, 0],
-      [0, 0, 0, 0],
-    ];
+  generateNewTile(board) {
+    const empty = this.emptyCells(board);
 
-    for (let r = 0; r < 4; r++) {
-      for (let c = 0; c < 4; c++) {
-        newBoard[r][c] = board[c][r];
-      }
+    if (empty.length === 0) {
+      return null;
     }
 
-    return newBoard;
+    const randomIndex = Math.floor(Math.random() * empty.length);
+    const { r, c } = empty[randomIndex];
+    const value = Math.random() < 0.1 ? 4 : 2;
+
+    const tile = { id: this.idSeq, value };
+
+    this.idSeq += 1;
+    board[r][c] = tile;
+
+    return { tile, row: r, col: c };
   }
 
   checkWin() {
-    for (let r = 0; r < 4; r++) {
-      for (let c = 0; c < 4; c++) {
-        if (this.board[r][c] === 2048) {
+    for (let r = 0; r < 4; r += 1) {
+      for (let c = 0; c < 4; c += 1) {
+        const t = this.board[r][c];
+
+        if (t && t.value === 2048) {
           this.status = 'win';
 
           return true;
@@ -105,19 +95,27 @@ class Game {
   }
 
   hasAvailableMoves() {
-    for (let r = 0; r < 4; r++) {
-      for (let c = 0; c < 4; c++) {
-        if (this.board[r][c] === 0) {
+    for (let r = 0; r < 4; r += 1) {
+      for (let c = 0; c < 4; c += 1) {
+        if (!this.board[r][c]) {
+          return true;
+        }
+      }
+    }
+
+    for (let r = 0; r < 4; r += 1) {
+      for (let c = 0; c < 4; c += 1) {
+        const cur = this.board[r][c]?.value;
+
+        if (cur == null) {
+          continue;
+        }
+
+        if (c < 3 && this.board[r][c + 1]?.value === cur) {
           return true;
         }
 
-        const current = this.board[r][c];
-
-        if (c < 3 && this.board[r][c + 1] === current) {
-          return true;
-        }
-
-        if (r < 3 && this.board[r + 1][c] === current) {
+        if (r < 3 && this.board[r + 1][c]?.value === cur) {
           return true;
         }
       }
@@ -136,147 +134,205 @@ class Game {
     }
   }
 
-  moveLeft() {
+  snapshotTiles(board, flagsById = new Map()) {
+    const tiles = [];
+
+    for (let r = 0; r < 4; r += 1) {
+      for (let c = 0; c < 4; c += 1) {
+        const t = board[r][c];
+
+        if (!t) {
+          continue;
+        }
+
+        const flags = flagsById.get(t.id) || {};
+
+        tiles.push({
+          id: t.id,
+          value: t.value,
+          row: r,
+          col: c,
+          isNew: Boolean(flags.isNew),
+          isMerged: Boolean(flags.isMerged),
+        });
+      }
+    }
+
+    this.lastTilesSnapshot = tiles;
+  }
+
+  compressAndMergeLine(line) {
+    const filtered = line.filter(Boolean);
+    const newLine = [];
+
+    let scoreChange = 0;
+    let moved = false;
+
+    const mergedIds = new Set();
+
+    let i = 0;
+
+    while (i < filtered.length) {
+      const cur = filtered[i];
+      const next = filtered[i + 1];
+
+      if (next && next.value === cur.value) {
+        const mergedTile = { id: cur.id, value: cur.value * 2 };
+
+        newLine.push(mergedTile);
+        scoreChange += mergedTile.value;
+        mergedIds.add(mergedTile.id);
+        i += 2;
+      } else {
+        newLine.push({ id: cur.id, value: cur.value });
+        i += 1;
+      }
+    }
+
+    while (newLine.length < 4) {
+      newLine.push(null);
+    }
+
+    for (let k = 0; k < 4; k += 1) {
+      const a = line[k];
+      const b = newLine[k];
+      const aKey = a ? `${a.id}:${a.value}` : 'null';
+      const bKey = b ? `${b.id}:${b.value}` : 'null';
+
+      if (aKey !== bKey) {
+        moved = true;
+        break;
+      }
+    }
+
+    return {
+      newLine,
+      scoreChange,
+      mergedIds,
+      moved,
+    };
+  }
+
+  move(direction) {
     if (this.status !== 'playing') {
       return false;
     }
 
-    const oldBoard = this.deepCopy(this.board);
+    const old = this.cloneBoard(this.board);
+    const next = this.makeEmptyBoard();
+    const flagsById = new Map();
+
     let boardChanged = false;
+    let scoreDelta = 0;
 
-    for (let row = 0; row < 4; row++) {
-      const { newLine, scoreChange } = this.processLine(this.board[row]);
+    const mergedAll = new Set();
 
-      this.score += scoreChange;
+    const take = (r, c) => old[r][c];
 
-      if (oldBoard[row].join(',') !== newLine.join(',')) {
-        boardChanged = true;
+    const writeRow = (r, arr) => {
+      for (let c = 0; c < 4; c += 1) {
+        next[r][c] = arr[c];
       }
+    };
 
-      this.board[row] = newLine;
+    const writeCol = (c, arr) => {
+      for (let r = 0; r < 4; r += 1) {
+        next[r][c] = arr[r];
+      }
+    };
+
+    if (direction === 'left' || direction === 'right') {
+      for (let r = 0; r < 4; r += 1) {
+        let line = [take(r, 0), take(r, 1), take(r, 2), take(r, 3)];
+
+        if (direction === 'right') {
+          line = line.reverse();
+        }
+
+        const { newLine, scoreChange, mergedIds, moved } =
+          this.compressAndMergeLine(line);
+
+        scoreDelta += scoreChange;
+
+        for (const id of mergedIds) {
+          mergedAll.add(id);
+        }
+
+        if (moved) {
+          boardChanged = true;
+        }
+
+        const finalLine = direction === 'right' ? newLine.reverse() : newLine;
+
+        writeRow(r, finalLine);
+      }
+    } else {
+      for (let c = 0; c < 4; c += 1) {
+        let line = [take(0, c), take(1, c), take(2, c), take(3, c)];
+
+        if (direction === 'down') {
+          line = line.reverse();
+        }
+
+        const { newLine, scoreChange, mergedIds, moved } =
+          this.compressAndMergeLine(line);
+
+        scoreDelta += scoreChange;
+
+        for (const id of mergedIds) {
+          mergedAll.add(id);
+        }
+
+        if (moved) {
+          boardChanged = true;
+        }
+
+        const finalLine = direction === 'down' ? newLine.reverse() : newLine;
+
+        writeCol(c, finalLine);
+      }
     }
 
-    if (boardChanged) {
-      this.generateNewTile();
-      this.checkGameStatus();
+    if (!boardChanged) {
+      this.snapshotTiles(this.board);
 
-      return true;
+      return false;
     }
 
-    return false;
+    this.score += scoreDelta;
+
+    for (const id of mergedAll) {
+      flagsById.set(id, { ...(flagsById.get(id) || {}), isMerged: true });
+    }
+
+    const spawned = this.generateNewTile(next);
+
+    if (spawned) {
+      flagsById.set(spawned.tile.id, { isNew: true, isMerged: false });
+    }
+
+    this.board = next;
+
+    this.checkGameStatus();
+    this.snapshotTiles(this.board, flagsById);
+
+    return true;
+  }
+
+  moveLeft() {
+    return this.move('left');
   }
 
   moveRight() {
-    if (this.status !== 'playing') {
-      return false;
-    }
-
-    const oldBoard = this.deepCopy(this.board);
-    let boardChanged = false;
-
-    for (let row = 0; row < 4; row++) {
-      const line = this.board[row];
-
-      line.reverse();
-
-      const { newLine, scoreChange } = this.processLine(line);
-
-      this.score += scoreChange;
-
-      newLine.reverse();
-
-      if (oldBoard[row].join(',') !== newLine.join(',')) {
-        boardChanged = true;
-      }
-
-      this.board[row] = newLine;
-    }
-
-    if (boardChanged) {
-      this.generateNewTile();
-      this.checkGameStatus();
-
-      return true;
-    }
-
-    return false;
+    return this.move('right');
   }
 
   moveUp() {
-    if (this.status !== 'playing') {
-      return false;
-    }
-
-    const oldBoard = this.deepCopy(this.board);
-    let boardChanged = false;
-
-    this.board = this.transposeBoard(this.board);
-
-    for (let row = 0; row < 4; row++) {
-      const { newLine, scoreChange } = this.processLine(this.board[row]);
-
-      this.score += scoreChange;
-      this.board[row] = newLine;
-    }
-
-    this.board = this.transposeBoard(this.board);
-
-    for (let r = 0; r < 4; r++) {
-      if (oldBoard[r].join(',') !== this.board[r].join(',')) {
-        boardChanged = true;
-        break;
-      }
-    }
-
-    if (boardChanged) {
-      this.generateNewTile();
-      this.checkGameStatus();
-
-      return true;
-    }
-
-    return false;
+    return this.move('up');
   }
 
   moveDown() {
-    if (this.status !== 'playing') {
-      return false;
-    }
-
-    const oldBoard = this.deepCopy(this.board);
-    let boardChanged = false;
-
-    this.board = this.transposeBoard(this.board);
-
-    for (let row = 0; row < 4; row++) {
-      const line = this.board[row];
-
-      line.reverse();
-
-      const { newLine, scoreChange } = this.processLine(line);
-
-      this.score += scoreChange;
-      newLine.reverse();
-      this.board[row] = newLine;
-    }
-
-    this.board = this.transposeBoard(this.board);
-
-    for (let r = 0; r < 4; r++) {
-      if (oldBoard[r].join(',') !== this.board[r].join(',')) {
-        boardChanged = true;
-        break;
-      }
-    }
-
-    if (boardChanged) {
-      this.generateNewTile();
-      this.checkGameStatus();
-
-      return true;
-    }
-
-    return false;
+    return this.move('down');
   }
 
   getScore() {
@@ -284,7 +340,15 @@ class Game {
   }
 
   getState() {
-    return this.board;
+    return this.board.map((row) => row.map((cell) => (cell ? cell.value : 0)));
+  }
+
+  getTiles() {
+    if (!this.lastTilesSnapshot || this.lastTilesSnapshot.length === 0) {
+      this.snapshotTiles(this.board);
+    }
+
+    return this.lastTilesSnapshot;
   }
 
   getStatus() {
@@ -292,23 +356,30 @@ class Game {
   }
 
   start() {
-    this.generateNewTile();
-    this.generateNewTile();
+    this.board = this.cloneBoard(this.initialBoardState);
+    this.score = 0;
+
+    const flags = new Map();
+    const a = this.generateNewTile(this.board);
+    const b = this.generateNewTile(this.board);
+
+    if (a) {
+      flags.set(a.tile.id, { isNew: true });
+    }
+
+    if (b) {
+      flags.set(b.tile.id, { isNew: true });
+    }
 
     this.status = 'playing';
-
     this.isStarted = true;
+
+    this.snapshotTiles(this.board, flags);
   }
 
   restart() {
-    this.board = this.initialBoardState.map((row) => row.slice());
-
-    this.score = 0;
-
     this.status = 'idle';
-
+    this.isStarted = false;
     this.start();
   }
 }
-
-module.exports = Game;
