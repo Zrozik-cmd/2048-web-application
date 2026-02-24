@@ -1,6 +1,6 @@
 # 2048 Game – Classic Puzzle (Vanilla JavaScript)
 
-**Live Demo** → https://zrozik-cmd.github.io/js_2048_game/
+**Live Demo** → https://zrozik-cmd.github.io/2048-web-application/
 
 ![2048 preview](./preview.gif)
 
